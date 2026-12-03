@@ -1,0 +1,16 @@
+# Laufzeit und Daten — echte Zyklusdaten gehören nie ins Repo
+__pycache__/
+*.pyc
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+vapid.pem
+vapid-public.txt
+push-jetzt
+.venv*/
+# Arbeitsreste (Bildschirmfotos, Zwischenstände)
+screenshots/
+*.alt
+*.kaputt
+vor-claude-*/

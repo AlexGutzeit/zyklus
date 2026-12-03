@@ -1,0 +1,33 @@
+# Zyklus-App: fällige Erinnerungen per Web-Push senden — Vorlage, gestartet von zyklus-erinnerung.timer/.path.
+# Eigener Dienst, weil zyklus.service absichtlich nicht ins Internet darf; dieser hier muss die Push-Dienste
+# von Google, Mozilla und Apple erreichen. ZYKLUS_PUBLIC_URL wie in zyklus.service eintragen.
+[Unit]
+Description=Zyklus-App: fällige Erinnerungen per Web-Push senden
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=zyklus
+Group=zyklus
+Environment=ZYKLUS_DB=/var/lib/zyklus/perioden.db
+Environment=ZYKLUS_PUBLIC_URL=https://zyklus.example.org/
+Environment=TZ=Europe/Berlin PYTHONUNBUFFERED=1
+WorkingDirectory=/opt/zyklus
+ExecStart=/usr/bin/python3 -I /opt/zyklus/erinnerung.py
+TimeoutStartSec=120
+StateDirectory=zyklus
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryMax=128M

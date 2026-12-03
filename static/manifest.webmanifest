@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Zyklus — Dein Monat im Blick",
+  "short_name": "Zyklus",
+  "description": "Perioden-Tracker mit Phasen, Prognose und fruchtbaren Tagen. Daten bleiben auf dem eigenen Server.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#170f1f",
+  "theme_color": "#1c1226",
+  "lang": "de",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}

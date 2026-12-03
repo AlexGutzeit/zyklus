@@ -1,0 +1,42 @@
+# Zyklus-App als systemd-Dienst — Vorlage. Anpassen: ZYKLUS_PUBLIC_URL (und ggf. Pfade/Port).
+# Einrichten: siehe README, Abschnitt „Produktivbetrieb“.
+[Unit]
+Description=Zyklus-App (Perioden-Tracker)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=zyklus
+Group=zyklus
+# Der Proxy (Caddy) läuft auf demselben Rechner und spricht die App über 127.0.0.1 an.
+Environment=ZYKLUS_DB=/var/lib/zyklus/perioden.db
+Environment=ZYKLUS_HOST=127.0.0.1 ZYKLUS_PORT=8765 ZYKLUS_PROXY=127.0.0.1
+Environment=ZYKLUS_PUBLIC_URL=https://zyklus.example.org/
+Environment=TZ=Europe/Berlin PYTHONUNBUFFERED=1
+WorkingDirectory=/opt/zyklus
+ExecStart=/usr/bin/python3 -I /opt/zyklus/server.py
+Restart=always
+RestartSec=5
+# Datenbank in /var/lib/zyklus, nur für den Dienst lesbar (Gesundheitsdaten)
+StateDirectory=zyklus
+StateDirectoryMode=0700
+UMask=0077
+# Härtung: Der Dienst darf nur seine Datenbank schreiben und nur mit dem Proxy auf diesem Rechner sprechen.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+IPAddressDeny=any
+IPAddressAllow=localhost
+MemoryMax=192M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

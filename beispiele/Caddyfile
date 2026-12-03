@@ -1,0 +1,25 @@
+# Caddy als HTTPS-Proxy vor der Zyklus-App — Vorlage. Caddy holt das Zertifikat selbst (Let's Encrypt),
+# sobald der DNS-Eintrag auf diesen Rechner zeigt und Port 80/443 von außen erreichbar sind.
+
+# Variante A (empfohlen): eigene (Sub-)Domain — die App lässt sich dann als eigene PWA installieren.
+zyklus.example.org {
+	request_body {
+		max_size 64KB
+	}
+	reverse_proxy 127.0.0.1:8765
+}
+
+# Variante B: unter einem Unterpfad einer bestehenden Seite, z. B. https://example.org/zyklus/
+# Der Prefix-Header sorgt dafür, dass das Anmelde-Cookie nur für /zyklus/ gilt.
+#
+# example.org {
+# 	redir /zyklus /zyklus/
+# 	handle_path /zyklus/* {
+# 		request_body {
+# 			max_size 64KB
+# 		}
+# 		reverse_proxy 127.0.0.1:8765 {
+# 			header_up X-Forwarded-Prefix /zyklus
+# 		}
+# 	}
+# }

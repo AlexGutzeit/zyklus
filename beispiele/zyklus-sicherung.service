@@ -1,0 +1,6 @@
+[Unit]
+Description=Sicherung der Zyklus-Datenbank nach /var/backups/zyklus
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/zyklus-sicherung

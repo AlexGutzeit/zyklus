@@ -1,0 +1,9 @@
+[Unit]
+Description=Zyklus-App: Testnachricht sofort senden (der Webdienst berührt push-jetzt)
+
+[Path]
+PathModified=/var/lib/zyklus/push-jetzt
+Unit=zyklus-erinnerung.service
+
+[Install]
+WantedBy=paths.target

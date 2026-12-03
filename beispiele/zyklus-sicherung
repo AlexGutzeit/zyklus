@@ -1,0 +1,22 @@
+#!/usr/bin/python3 -I
+# Tägliche Sicherung der Zyklus-Datenbank (Gesundheitsdaten → nur root lesbar), 14 Tage aufheben.
+import datetime, glob, os, sqlite3
+
+QUELLE = "/var/lib/zyklus/perioden.db"
+ZIEL = "/var/backups/zyklus"
+BEHALTEN = 14
+
+os.umask(0o077)
+os.makedirs(ZIEL, mode=0o700, exist_ok=True)
+os.chmod(ZIEL, 0o700)
+datei = os.path.join(ZIEL, "perioden-%s.db" % datetime.date.today().isoformat())
+tmp = datei + ".neu"
+src = sqlite3.connect("file:%s?mode=ro" % QUELLE, uri=True)
+dst = sqlite3.connect(tmp)
+with dst:
+    src.backup(dst)
+src.close(); dst.close()
+os.replace(tmp, datei)
+for alt in sorted(glob.glob(os.path.join(ZIEL, "perioden-*.db")))[:-BEHALTEN]:
+    os.remove(alt)
+print("Sicherung:", datei, os.path.getsize(datei), "Bytes")

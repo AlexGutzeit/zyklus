@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c1226">
+<title>Zyklus · Dein Monat im Blick</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== Auth ===== -->
+  <section id="view-auth" class="view">
+    <div class="auth-hero">
+      <div class="auth-moon">🌙</div>
+      <h1>Zyklus</h1>
+      <p class="sub">Dein Monat im Blick — Phasen, Power &amp; fruchtbare Tage.</p>
+    </div>
+    <div class="card auth-card">
+      <form id="auth-form">
+        <label>Username<input id="auth-username" autocomplete="username" required></label>
+        <label>Passwort<input id="auth-pw" type="password" autocomplete="current-password" required minlength="8"></label>
+        <p id="auth-error" class="error hidden"></p>
+        <button class="btn primary" type="submit" id="auth-submit">Anmelden</button>
+      </form>
+      <p id="auth-freigabe" class="hinweis hidden">🔗 Melde dich an — danach kannst du die Zyklus-Freigabe annehmen.</p>
+      <button class="btn ghost block" id="zur-anfrage">Noch kein Konto? Zugang anfragen</button>
+      <p class="privacy">🔒 Daten liegen nur auf diesem Server. Kein Tracking, keine Dritten.</p>
+    </div>
+  </section>
+
+  <!-- ===== Zugang anfragen (ohne Einladung, Admin entscheidet) ===== -->
+  <section id="view-anfrage" class="view hidden">
+    <div class="auth-hero">
+      <div class="auth-moon">✋</div>
+      <h1>Zugang anfragen</h1>
+      <p class="sub">Der Admin bekommt deine Anfrage und schaltet dein Konto frei.</p>
+    </div>
+    <div class="card auth-card">
+      <form id="anfrage-form">
+        <label>Username (zum Anmelden)<input id="anf-username" autocomplete="username" required minlength="3" maxlength="20" pattern="[a-zA-Z0-9_\.\-]+"></label>
+        <label>Anzeigename<input id="anf-display" autocomplete="name" required minlength="2" maxlength="40"></label>
+        <label>Passwort<input id="anf-pw" type="password" autocomplete="new-password" required minlength="8"></label>
+        <label>Passwort wiederholen<input id="anf-pw2" type="password" autocomplete="new-password" required minlength="8"></label>
+        <label>Kurz zu dir <small class="sub">(optional, nur für den Admin)</small>
+          <textarea id="anf-nachricht" rows="2" maxlength="300" placeholder="z. B. Annas Schwester"></textarea></label>
+        <p id="anf-error" class="error hidden"></p>
+        <button class="btn primary" type="submit" id="anf-submit">Anfrage senden 📨</button>
+      </form>
+      <button class="btn ghost block" id="anf-zurueck">Zurück zur Anmeldung</button>
+    </div>
+  </section>
+  <section id="view-anfrage-ok" class="view hidden">
+    <div class="auth-hero">
+      <div class="auth-moon">📨</div>
+      <h1>Anfrage beim Admin eingegangen</h1>
+      <p class="sub">Sobald der Admin zustimmt, kannst du dich mit deinem Username und Passwort anmelden.
+        Bis dahin bleibt dein Konto gesperrt — deine Angaben sieht nur der Admin.</p>
+    </div>
+    <div class="card auth-card">
+      <button class="btn primary block" id="anf-ok-login">Zur Anmeldung</button>
+    </div>
+  </section>
+
+  <!-- ===== Freigabe annehmen (…/zyklus/?freigabe=…) ===== -->
+  <section id="view-freigabe" class="view hidden">
+    <div class="auth-hero">
+      <div class="auth-moon">🔗</div>
+      <h1>Zyklus-Freigabe</h1>
+      <p class="sub" id="fg-status">Prüfe den Link…</p>
+    </div>
+    <div class="card auth-card">
+      <p class="sub">Du kannst den Zyklus dann lesen — ohne Notizen und Symptome — aber nichts ändern.
+        Beenden könnt ihr die Freigabe beide jederzeit im Profil.</p>
+      <button class="btn primary block" id="fg-ok" disabled>Annehmen 💜</button>
+      <button class="btn ghost block" id="fg-no">Nein danke</button>
+    </div>
+  </section>
+
+  <!-- ===== Registrierung per Einladungslink ===== -->
+  <section id="view-register" class="view hidden">
+    <div class="auth-hero">
+      <div class="auth-moon">🎟</div>
+      <h1>Konto erstellen</h1>
+      <p class="sub" id="reg-status">Prüfe deinen Einladungscode…</p>
+    </div>
+    <div class="card auth-card">
+      <form id="reg-form">
+        <label>Username (zum Anmelden)<input id="reg-username" autocomplete="username" required minlength="3" maxlength="20" pattern="[a-zA-Z0-9_\.\-]+"></label>
+        <label>Anzeigename<input id="reg-display" autocomplete="name" required minlength="2"></label>
+        <label>Passwort<input id="reg-pw" type="password" autocomplete="new-password" required minlength="8"></label>
+        <label>Passwort wiederholen<input id="reg-pw2" type="password" autocomplete="new-password" required minlength="8"></label>
+        <p id="reg-error" class="error hidden"></p>
+        <button class="btn primary" type="submit" id="reg-submit">Konto erstellen ✨</button>
+      </form>
+      <p class="privacy">🔒 Dein Passwort wird nur gehasht gespeichert (PBKDF2).</p>
+    </div>
+  </section>
+
+  <!-- ===== Passwort per Einmal-Link (…/zyklus/?passwort=…) ===== -->
+  <section id="view-setup" class="view hidden">
+    <div class="auth-hero">
+      <div class="auth-moon">🔑</div>
+      <h1>Passwort festlegen</h1>
+      <p class="sub" id="setup-status">Prüfe den Link…</p>
+    </div>
+    <div class="card auth-card">
+      <form id="setup-form">
+        <input id="setup-username" autocomplete="username" type="text" hidden>
+        <label>Neues Passwort<input id="setup-pw" type="password" autocomplete="new-password" required minlength="8"></label>
+        <label>Passwort wiederholen<input id="setup-pw2" type="password" autocomplete="new-password" required minlength="8"></label>
+        <p id="setup-error" class="error hidden"></p>
+        <button class="btn primary" type="submit" id="setup-submit" disabled>Passwort speichern</button>
+      </form>
+      <p class="privacy">Der Link gilt nur einmal. Danach meldest du dich mit Benutzername + diesem Passwort an.</p>
+    </div>
+  </section>
+
+  <!-- ===== Onboarding ===== -->
+  <section id="view-onboarding" class="view hidden">
+    <h1 class="page-title">Los geht's 💜</h1>
+    <p class="sub center">Ich lerne deinen Zyklus aus deinen echten Einträgen — keine endlosen Fragen.</p>
+    <div class="card">
+      <h3>Wann begann deine letzte Periode?</h3>
+      <div class="date-pair">
+        <input type="date" id="ob-start" class="input-big">
+        <input type="date" id="ob-end" class="input-big">
+      </div>
+      <p class="hint">Tag 1 = der Tag, an dem die volle Blutung losging. Der zweite Wert (letzter Blutungstag) ist optional.</p>
+    </div>
+    <div class="card">
+      <h3>💡 Für eine perfekte Vorhersage</h3>
+      <p class="sub">Trag danach gleich deine letzten 2–3 Perioden nach: Profil → Perioden-Historie. Zykluslänge, Eisprung und fruchtbare Tage berechne ich automatisch aus deinen echten Zyklen — und kannst du jederzeit im Profil feinjustieren.</p>
+    </div>
+    <button class="btn primary block" id="ob-done">Los, zeig mir meinen Zyklus ✨</button>
+    <button class="btn ghost block" id="ob-skip">Jetzt überspringen</button>
+    <button class="btn ghost block" id="ob-nur-lesen">Ich habe keinen eigenen Zyklus — nur mitlesen</button>
+  </section>
+
+  <!-- ===== Umschalter: wessen Zyklus (Heute / Kalender / Analyse) ===== -->
+  <div id="person-switch" class="person-switch hidden"></div>
+
+  <!-- ===== Home ===== -->
+  <section id="view-home" class="view hidden">
+    <header class="topbar">
+      <div><span class="hello">Hallo</span> <b id="home-name">—</b></div>
+    </header>
+    <div id="partner-banner" class="partner-banner hidden"></div>
+    <div id="nur-lesen-card" class="card hidden">
+      <h3>Noch niemand teilt einen Zyklus mit dir</h3>
+      <p class="sub">Bitte die Person, dir im Profil unter „Freigaben“ einen Link zu schicken. Willst du doch selbst
+        eintragen: Profil → „Ich habe keinen eigenen Zyklus“ ausschalten.</p>
+    </div>
+    <div id="today-card" class="card today-card">
+      <div class="ring-wrap">
+        <!-- Zykluskarte: ein Abschnitt je Tag (Periode, fruchtbar, Eisprung), Punkt = heute; zeichnet app.js -->
+        <svg viewBox="0 0 120 120" class="ring" id="ring" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" class="ring-bg"/>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-emoji" id="ring-emoji">🌙</div>
+          <div class="ring-day"><span id="ring-day">–</span><small id="ring-unit">. Tag</small></div>
+        </div>
+      </div>
+      <h2 id="phase-title">—</h2>
+      <p id="phase-sub" class="sub"></p>
+      <div id="fertile-banner" class="fertile-banner hidden"></div>
+    </div>
+    <div class="quick-row" id="quick-row">
+      <button class="btn quick" id="q-period-start">🩸 Periode gestartet</button>
+      <button class="btn quick" id="q-period-end">✅ Periode beendet</button>
+      <button class="btn quick" id="q-log">📝 Heute notieren</button>
+    </div>
+    <div class="card hidden" id="test-card">
+      <h3>🧪 Schwangerschaftstest</h3>
+      <p id="test-text" class="info"></p>
+      <p id="test-hint" class="hint"></p>
+      <button class="btn ghost block hidden" id="test-positiv">🤰 Test positiv? Schwangerschaft eintragen</button>
+    </div>
+    <div class="card hidden" id="schwanger-card">
+      <h3 id="sw-titel">🤰 Schwanger</h3>
+      <p id="sw-text" class="info"></p>
+      <div class="hinweis" id="sw-naechstes"></div>
+      <p id="sw-grundlage" class="hint"></p>
+    </div>
+    <div class="card" id="info-card">
+      <h3 id="info-title">Was heute in dir passiert</h3>
+      <p id="info-hormone" class="info"></p>
+      <div class="info-grid">
+        <div class="info-item"><span class="ii-ico">⚡</span><div><b>Energie</b><p id="info-energie"></p></div></div>
+        <div class="info-item"><span class="ii-ico">🏋️</span><div><b>Sport heute</b><p id="info-sport"></p></div></div>
+        <div class="info-item"><span class="ii-ico">💪</span><div><b>Deine Power</b><p id="info-power"></p></div></div>
+        <div class="info-item"><span class="ii-ico">💞</span><div><b>Für euch</b><p id="info-liebe"></p></div></div>
+      </div>
+      <div id="hinweise"></div>
+    </div>
+    <div class="card mini-stats">
+      <div><span id="stat-next" class="big">—</span><small id="stat-next-l">bis zur nächsten Periode</small></div>
+      <div><span id="stat-ov" class="big">—</span><small id="stat-ov-l">Eisprung (Prognose)</small></div>
+      <div><span id="stat-avg" class="big">—</span><small>Ø Zykluslänge</small></div>
+    </div>
+  </section>
+
+  <!-- ===== Kalender ===== -->
+  <section id="view-calendar" class="view hidden">
+    <header class="cal-head">
+      <button class="btn ghost" id="cal-prev">‹</button>
+      <h2 id="cal-title">—</h2>
+      <button class="btn ghost" id="cal-next">›</button>
+    </header>
+    <div class="weekdays" id="cal-weekdays"></div>
+    <div class="cal-grid" id="cal-grid"></div>
+    <div class="legend">
+      <span><i class="dot period"></i> Periode</span>
+      <span><i class="dot predicted"></i> vorhergesagt</span>
+      <span><i class="dot fertile"></i> fruchtbar möglich</span>
+      <span><i class="dot fertile hoch"></i> sehr fruchtbar</span>
+      <span><i class="dot ovu">✨</i> Eisprung</span>
+      <span><i class="dot ovu">🧪</i> Test</span>
+      <span><i class="dot ovu">👶</i> Geburtstermin</span>
+      <span><i class="dot logdot">•</i> notiert</span>
+    </div>
+    <div class="card cal-detail" id="cal-detail">
+      <h3 id="cal-detail-title"></h3>
+      <p id="cal-detail-sub" class="sub"></p>
+      <div id="cal-detail-info"></div>
+      <button class="btn ghost block hidden" id="cal-detail-log">✏️ Tag notieren</button>
+    </div>
+  </section>
+
+  <!-- ===== Statistik ===== -->
+  <section id="view-stats" class="view hidden">
+    <h1 class="page-title">Zyklusanalyse 📈</h1>
+    <div class="card" id="stats-summary"><p class="sub">Noch zu wenig Daten — trag deine ersten Zyklen ein.</p></div>
+    <div class="card"><h3>Zykluslängen</h3><div id="stats-bars" class="bars"></div></div>
+    <div class="card hidden" id="kurve-card"><h3>Temperaturkurve 🌡️ <small class="sub">laufender Zyklus</small></h3>
+      <div id="kurve"></div><p class="hint" id="kurve-text"></p></div>
+    <div class="card"><h3>Dein Rhythmus</h3><div id="stats-extra"></div></div>
+  </section>
+
+  <!-- ===== Profil ===== -->
+  <section id="view-profile" class="view hidden">
+    <h1 class="page-title">Profil ⚙️</h1>
+    <div class="card hidden" id="card-admin">
+      <h3>Verwaltung 🛡</h3>
+      <h4>Zugangsanfragen <span class="zaehler hidden" id="anfr-zahl"></span></h4>
+      <div id="adm-anfragen" class="sub">—</div>
+      <p class="sub">Neue Leute bekommen von dir einen Einladungs-Link — einmalig nutzbar.</p>
+      <button class="btn primary block" id="adm-new">➕ Einladungslink erzeugen</button>
+      <button class="btn ghost block" id="adm-backup" style="margin-top:8px">📦 Datenbank-Backup ziehen</button>
+      <div id="adm-invites"></div>
+      <h4 style="margin-top:14px">Benutzer</h4>
+      <div id="adm-users" class="sub">—</div>
+    </div>
+    <div class="card" id="card-freigaben">
+      <h3>Freigaben 🔗</h3>
+      <div id="fg-eigene" class="teil">
+        <h4>📤 Wer sieht meinen Zyklus</h4>
+        <div id="fg-meine" class="sub">—</div>
+        <div id="fg-offen"></div>
+        <div id="fg-neu-box">
+          <label style="margin-top:10px">Für wen? <small class="sub">(optional, nur für deine Übersicht)</small>
+            <input id="fg-fuer" maxlength="40" placeholder="z. B. Anna"></label>
+          <button class="btn primary block" id="fg-neu">➕ Freigabe-Link erstellen</button>
+          <div id="fg-link-out"></div>
+        </div>
+      </div>
+      <div class="teil">
+        <h4>👁 Zyklen, die ich sehe</h4>
+        <div id="fg-sichtbar" class="sub">—</div>
+      </div>
+      <label class="check-row" style="margin-top:16px"><input type="checkbox" id="fg-nur-lesen">
+        Ich habe keinen eigenen Zyklus (nur mitlesen)</label>
+    </div>
+    <div class="card" id="card-ziel">
+      <h3>Mein Ziel 🎯</h3>
+      <p class="hint">Passt Hinweise und Erinnerungen an — an der Rechnung ändert es nichts.</p>
+      <div class="chips" id="ziel-chips">
+        <button class="chip" data-ziel="beobachten">👀 Einfach beobachten</button>
+        <button class="chip" data-ziel="kinderwunsch">👶 Kinderwunsch</button>
+        <button class="chip" data-ziel="verhuetung">🛡 Verhüten</button>
+      </div>
+    </div>
+    <div class="card" id="card-schwanger">
+      <h3>Schwangerschaft 🤰</h3>
+      <p class="sub" id="sw-stand">—</p>
+      <div id="sw-an-box">
+        <label>1. Tag der letzten Periode<input type="date" id="sw-seit"></label>
+        <button class="btn primary block" id="sw-an">Schwangerschaft eintragen</button>
+      </div>
+      <button class="btn ghost block hidden" id="sw-aus">Schwangerschaftsmodus beenden</button>
+    </div>
+    <div class="card" id="card-settings">
+      <h3>Meine Zyklusdaten</h3>
+      <p class="hint">Kein Pflichtfeld: Die App berechnet deine Zykluslänge automatisch aus deinen echten Perioden-Einträgen — mit jeder nachgetragenen Periode wird es genauer. Diese Regler sind nur zum optionalen Nachjustieren.</p>
+      <p class="sub" id="set-used">—</p>
+      <label class="set-row">Zykluslänge <span class="tip" tabindex="0" data-tip="Von Tag 1 der einen Periode bis Tag 1 der nächsten. Wird automatisch aus deinen letzten bis zu 6 echten Zyklen berechnet — der Regler ist nur eine manuelle Korrektur.">i</span><div class="slider-row"><input type="range" id="set-cycle" min="20" max="45"><output id="set-cycle-out"></output></div></label>
+      <label class="set-row">Periodendauer <span class="tip" tabindex="0" data-tip="Wie viele Tage du im Schnitt blutest. Auch das lernt die App aus deinen Einträgen (Beginn + letzter Tag).">i</span><div class="slider-row"><input type="range" id="set-period" min="2" max="10"><output id="set-period-out"></output></div></label>
+      <label class="set-row">Gelbkörperphase <span class="tip" tabindex="0" data-tip="Zeit vom Eisprung bis zur nächsten Periode. Bei fast allen Frauen konstant, meist 12–14 Tage — deshalb bleibt dieser Wert stabiler als die Zykluslänge.">i</span><div class="slider-row"><input type="range" id="set-luteal" min="10" max="16"><output id="set-luteal-out"></output></div></label>
+      <button class="btn primary block" id="set-save">Speichern</button>
+    </div>
+    <div class="card" id="card-history">
+      <h3>Perioden-Historie 🗂</h3>
+      <div id="history-list" class="sub">—</div>
+      <div id="hist-edit" class="hidden">
+        <p class="sub" style="margin-top:10px">Vergangene Perioden nachtragen — je mehr du einträgst, desto genauer die Vorhersage 🔮</p>
+        <div class="date-pair">
+          <label>Beginn (1. Blutungstag)<input type="date" id="hist-start"></label>
+          <label>Letzter Blutungstag<input type="date" id="hist-end"></label>
+        </div>
+        <button class="btn primary block" id="hist-save">Periode speichern</button>
+      </div>
+    </div>
+    <div class="card" id="card-push">
+      <h3>Erinnerungen 🔔</h3>
+      <p class="sub" id="push-stand">—</p>
+      <button class="btn primary block hidden" id="push-an">Auf diesem Gerät aktivieren</button>
+      <button class="btn ghost block hidden" id="push-aus">Auf diesem Gerät abschalten</button>
+      <div id="push-einst" class="hidden">
+        <div class="teil">
+        <h4>⏰ Erinnerungen</h4>
+        <p class="hint" style="margin-top:0">Jede kommt zu ihrer eigenen Uhrzeit.</p>
+        <div class="pe-zeile"><label class="check-row"><input type="checkbox" data-pe="periode"> Periode in 2 Tagen (in der Schwangerschaft: neue SSW)</label>
+          <input type="time" data-pu="uhr_periode" aria-label="Uhrzeit Periode"></div>
+        <div class="pe-zeile"><label class="check-row"><input type="checkbox" data-pe="fruchtbar"> Fruchtbare Tage beginnen</label>
+          <input type="time" data-pu="uhr_fruchtbar" aria-label="Uhrzeit fruchtbare Tage"></div>
+        <div class="pe-zeile"><label class="check-row"><input type="checkbox" data-pe="test"> Schwanger&shy;schafts&shy;test sinnvoll</label>
+          <input type="time" data-pu="uhr_test" aria-label="Uhrzeit Schwangerschaftstest"></div>
+        <div class="pe-zeile"><label class="check-row"><input type="checkbox" data-pe="messen"> Temperatur messen / LH-Test (vor dem Aufstehen)</label>
+          <input type="time" data-pu="uhr_messen" aria-label="Uhrzeit Messen"></div>
+        </div>
+        <div class="teil teil-schalter">
+        <h4>⚙️ Einstellungen</h4>
+        <label class="check-row"><input type="checkbox" data-pe="mitlesen"> Auch für Zyklen, die ich mitlese</label>
+        <label class="check-row"><input type="checkbox" data-pe="diskret"> Diskret (ohne Inhalt auf dem Sperrbildschirm)</label>
+        <label class="check-row hidden" id="pe-anfragen"><input type="checkbox" data-pe="anfragen"> <span>🛡 Neue Zugangsanfragen
+          <small class="sub">— sofort, ohne Uhrzeit</small></span></label>
+        </div>
+        <button class="btn primary block" id="push-save">Speichern</button>
+        <button class="btn ghost block" id="push-test">Testnachricht schicken</button>
+      </div>
+    </div>
+    <div class="card" id="card-daten">
+      <h3>Meine Daten 📄</h3>
+      <p class="hint">Nur deine eigenen Einträge. Der Bericht lässt sich drucken oder als PDF speichern — z. B. für die Frauenärztin.</p>
+      <button class="btn primary block" id="exp-bericht">🩺 Arztbericht öffnen</button>
+      <button class="btn ghost block" id="exp-csv">📊 Tabelle (CSV) herunterladen</button>
+      <button class="btn ghost block" id="exp-json">🗄 Alle Daten (JSON) herunterladen</button>
+      <button class="btn ghost block danger" id="konto-loeschen">🗑 Mein Konto löschen</button>
+      <div id="del-box" class="hidden">
+        <p class="hint">Löscht dein Konto mit <b>allen</b> Einträgen, Freigaben und Erinnerungen — endgültig.</p>
+        <label>Passwort zur Bestätigung<input type="password" id="del-pw" autocomplete="current-password"></label>
+        <button class="btn ghost block danger" id="del-ok">Endgültig löschen</button>
+      </div>
+    </div>
+    <div class="card" id="card-password">
+      <h3>Passwort ändern 🔑</h3>
+      <label>Aktuelles Passwort<input id="pw-old" type="password" autocomplete="current-password" required></label>
+      <label>Neues Passwort<input id="pw-new" type="password" autocomplete="new-password" required minlength="8"></label>
+      <label>Neues Passwort wiederholen<input id="pw-new2" type="password" autocomplete="new-password" required minlength="8"></label>
+      <button class="btn primary block" id="pw-save">Passwort ändern</button>
+      <p class="privacy">Nach der Änderung sind alle anderen Geräte automatisch abgemeldet.</p>
+    </div>
+    <button class="btn ghost block" id="btn-logout">Abmelden</button>
+    <p class="privacy">Hinweis: Fruchtbare Tage sind eine <b>Kalender-Schätzung</b> aus deinen bisherigen Zyklen
+      (die Unsicherheit ist eingerechnet, aber der Eisprung kann sich jederzeit verschieben) — kein Verhütungsmittel.
+      Bei Kinderwunsch oder Unregelmäßigkeiten: Ärztin fragt man besser 💛</p>
+  </section>
+
+  <!-- ===== Tabbar ===== -->
+  <nav id="tabbar" class="hidden">
+    <button data-view="home" class="tabbtn active">🏠<span>Heute</span></button>
+    <button data-view="calendar" class="tabbtn">📅<span>Kalender</span></button>
+    <button data-view="stats" class="tabbtn">📈<span>Analyse</span></button>
+    <button data-view="profile" class="tabbtn">👤<span>Profil</span><i class="zaehler tab-zaehler hidden" id="tab-zaehler"></i></button>
+  </nav>
+
+  <!-- ===== Tages-Sheet ===== -->
+  <div id="sheet-backdrop" class="hidden"></div>
+  <div id="sheet" class="hidden">
+    <div class="sheet-handle"></div>
+    <h2 id="sheet-title">Tag</h2>
+    <p id="sheet-sub" class="sub"></p>
+    <div id="sheet-info"></div>
+    <div id="sheet-log" class="hidden">
+      <h4>Symptome</h4>
+      <div id="sym-chips" class="chips"></div>
+      <h4>Stimmung</h4>
+      <div id="mood-chips" class="chips"></div>
+      <h4>Energie</h4>
+      <div id="energy-row" class="chips energy"></div>
+      <h4>Fruchtbarkeitszeichen <small class="sub">(optional — machen die Vorhersage genauer)</small></h4>
+      <label class="zeichen">🌡️ Basaltemperatur (°C, vor dem Aufstehen)
+        <input id="log-temp" type="number" inputmode="decimal" step="0.01" min="34.5" max="39.5" placeholder="z. B. 36,55"></label>
+      <p class="mini-h">LH-Test (Ovulationstest)</p>
+      <div id="lh-chips" class="chips"></div>
+      <p class="mini-h">Zervixschleim</p>
+      <div id="schleim-chips" class="chips"></div>
+      <h4>Notiz</h4>
+      <textarea id="log-note" rows="2" placeholder="Wie war dein Tag?"></textarea>
+      <button class="btn primary block" id="log-save">Speichern 🗸</button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>
